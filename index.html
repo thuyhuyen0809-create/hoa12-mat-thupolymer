@@ -1,0 +1,969 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Giải Mã Mật Thư Hóa Học - Từ Khóa Bí Ẩn</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Google Fonts: Baloo 2 & Quicksand -->
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+    <!-- Canvas Confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
+    <!-- Tone.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+    <style>
+        body {
+            font-family: 'Quicksand', sans-serif;
+            background-color: #064e3b;
+            background-image: 
+                radial-gradient(circle at 15% 20%, rgba(16, 185, 129, 0.25), transparent 45%),
+                radial-gradient(circle at 85% 80%, rgba(52, 211, 153, 0.2), transparent 50%),
+                repeating-linear-gradient(45deg, rgba(6, 78, 59, 0.7) 0px, rgba(6, 78, 59, 0.7) 14px, rgba(4, 120, 87, 0.45) 14px, rgba(4, 120, 87, 0.45) 28px);
+            min-height: 100vh;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        h1, h2, h3, .font-display {
+            font-family: 'Baloo 2', cursive;
+        }
+
+        .parchment-card {
+            background: linear-gradient(145deg, #fffbeb 0%, #fef3c7 100%);
+            border: 3px solid #d97706;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35), inset 0 0 20px rgba(245, 158, 11, 0.15);
+        }
+
+        .letter-tile {
+            transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .letter-tile:hover:not(:disabled) {
+            transform: translateY(-3px) scale(1.06);
+        }
+        .letter-tile:active:not(:disabled) {
+            transform: scale(0.95);
+        }
+
+        .word-token {
+            transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .word-token:hover {
+            transform: scale(1.08) rotate(-2deg);
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            50% { transform: translateX(5px); }
+            75% { transform: translateX(-5px); }
+        }
+        .animate-shake {
+            animation: shake 0.35s ease-in-out;
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.5); opacity: 0; }
+            80% { transform: scale(1.1); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-pop {
+            animation: popIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+    </style>
+</head>
+<body class="p-3 sm:p-5 lg:p-6 flex flex-col items-center justify-start relative overflow-x-hidden">
+
+    <!-- Thanh điều khiển trên cùng -->
+    <div class="w-full max-w-6xl mb-4 flex flex-wrap items-center justify-between gap-2 bg-white/95 backdrop-blur-md px-4 py-2.5 rounded-2xl shadow-xl border border-emerald-200 z-10">
+        <div class="flex items-center gap-2 sm:gap-3">
+            <span class="bg-emerald-700 text-white px-3 py-1 rounded-xl font-display font-bold text-sm sm:text-base shadow-sm flex items-center gap-1.5">
+                <i class="fa-solid fa-scroll text-amber-300"></i> MẬT THƯ HÓA HỌC
+            </span>
+            <span class="hidden sm:inline-block text-xs font-bold text-emerald-800 bg-emerald-100 px-2.5 py-1 rounded-lg">
+                Chủ đề: Polymer & Môi trường
+            </span>
+        </div>
+
+        <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
+            <div class="flex items-center gap-2 text-xs sm:text-sm font-bold text-slate-700">
+                <span>Chữ cái: <span id="unlocked-count" class="text-emerald-600 text-base">0</span>/11</span>
+                <span class="text-slate-300">|</span>
+                <span>Điểm: <span id="current-score" class="text-amber-600 text-base">0</span></span>
+                <span class="text-slate-300">|</span>
+                <span class="text-slate-600"><i class="fa-regular fa-clock mr-1"></i><span id="timer-display">00:00</span></span>
+            </div>
+            <button onclick="openLeaderboardModal()" class="bg-amber-100 hover:bg-amber-200 text-amber-900 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold transition flex items-center gap-1.5 border border-amber-300 shadow-sm">
+                <i class="fa-solid fa-ranking-star text-amber-600"></i> Bảng xếp hạng
+            </button>
+            <button onclick="toggleSound()" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 px-2.5 py-1.5 rounded-xl text-xs font-bold transition border border-emerald-200" title="Bật/Tắt âm thanh">
+                <i id="sound-icon" class="fa-solid fa-volume-high"></i>
+            </button>
+            <button onclick="resetGame()" class="bg-slate-100 hover:bg-rose-100 text-slate-700 hover:text-rose-700 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5 border border-slate-200">
+                <i class="fa-solid fa-rotate-right"></i> Chơi lại
+            </button>
+        </div>
+    </div>
+
+    <!-- Khu vực chính: 2 cột -->
+    <div class="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-12 gap-5 items-start z-10">
+        
+        <!-- CỘT TRÁI (7/12): 11 CÂU TRẮC NGHIỆM DÙNG CHỮ CÁI TỪ KHÓA (KHÔNG DÙNG A, B, C, D) -->
+        <div class="lg:col-span-7 space-y-3">
+            <!-- Thông tin đội chơi -->
+            <div class="bg-white/95 rounded-2xl p-3.5 shadow-lg border border-emerald-200 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-2 flex-1 min-w-[200px]">
+                    <span class="text-emerald-800 font-bold text-sm"><i class="fa-solid fa-users mr-1"></i>Tên Nhóm:</span>
+                    <input id="team-name-input" type="text" placeholder="Nhập tên nhóm của em..." class="border-b-2 border-dotted border-emerald-500 focus:border-emerald-700 outline-none px-2 py-0.5 text-emerald-950 font-bold w-full bg-transparent text-sm">
+                </div>
+                <div class="flex items-center gap-2 w-32">
+                    <span class="text-slate-700 font-bold text-sm">Lớp:</span>
+                    <input id="class-name-input" type="text" placeholder="12A1..." class="border-b-2 border-dotted border-slate-400 focus:border-emerald-600 outline-none px-2 py-0.5 text-emerald-800 font-semibold w-full bg-transparent text-sm">
+                </div>
+            </div>
+
+            <!-- Danh sách 11 câu trắc nghiệm -->
+            <div id="riddles-container" class="space-y-3 max-h-[72vh] overflow-y-auto pr-1">
+                <!-- Render bằng JS -->
+            </div>
+        </div>
+
+        <!-- CỘT PHẢI (5/12): KHO 11 CHỮ CÁI & BÀN XẾP TỪ KHÓA CUỐI CÙNG -->
+        <div class="lg:col-span-5 space-y-4 lg:sticky lg:top-4">
+            
+            <!-- Bảng giải mã từ khóa trung tâm -->
+            <div class="parchment-card rounded-3xl p-4 sm:p-5 text-center relative overflow-hidden">
+                <div class="inline-flex items-center gap-2 bg-amber-800 text-amber-50 px-4 py-1 rounded-full text-xs font-extrabold tracking-wider uppercase mb-2 shadow">
+                    <i class="fa-solid fa-key text-amber-300"></i> RƯƠNG MẬT THƯ 11 CHỮ CÁI
+                </div>
+                <h1 class="font-display text-2xl sm:text-3xl font-extrabold text-amber-950 mb-1">
+                    XẾP TỪ KHÓA BÍ MẬT
+                </h1>
+                <p class="text-xs sm:text-sm font-semibold text-amber-900/80 mb-3">
+                    Trả lời đúng <b>11 câu trắc nghiệm</b> bên trái (chọn đáp án là các chữ cái) để thu thập đủ <b>11 chữ cái</b>, sau đó xếp thành <b>TỪ KHÓA</b> hoàn chỉnh!
+                </p>
+
+                <!-- Kho chứa 11 chữ cái đã tìm được -->
+                <div class="bg-white/85 rounded-2xl p-3 border-2 border-dashed border-amber-500 mb-3.5">
+                    <div class="text-xs font-extrabold text-amber-800 uppercase tracking-wide mb-2">
+                        <i class="fa-solid fa-font mr-1"></i> Kho 11 chữ cái đã thu thập (<span id="pool-count-label">0/11</span>):
+                    </div>
+                    <div id="found-letters-pool" class="flex flex-wrap items-center justify-center gap-1.5 min-h-[44px]">
+                        <!-- Render các thẻ chữ cái tìm được -->
+                    </div>
+                </div>
+
+                <!-- Khu vực xếp 11 chữ cái thành từ khóa cuối cùng -->
+                <div class="bg-emerald-950 text-white rounded-2xl p-3.5 sm:p-4 shadow-inner border-2 border-emerald-600">
+                    <div class="text-xs font-bold text-emerald-300 uppercase tracking-wider mb-2.5">
+                        <i class="fa-solid fa-lock-open mr-1"></i> Bấm vào chữ cái ở trên để xếp vào 11 ô (3 tiếng):
+                    </div>
+
+                    <!-- 11 ô ghép từ khóa chia thành 3 từ (3 - 4 - 4 chữ cái) -->
+                    <div id="final-keyword-slots" class="flex flex-wrap items-center justify-center gap-y-2 gap-x-3 mb-3">
+                        <!-- Render 11 ô bằng JS -->
+                    </div>
+
+                    <!-- Hoặc gõ trực tiếp từ khóa -->
+                    <div class="flex gap-2 mb-3">
+                        <input id="manual-keyword-input" type="text" placeholder="Hoặc gõ từ khóa 11 chữ cái..." class="flex-1 bg-emerald-900/90 border border-emerald-500 rounded-xl px-3 py-2 text-sm font-bold text-white placeholder-emerald-400/60 outline-none focus:border-amber-400 uppercase text-center">
+                        <button onclick="clearFinalSlots()" class="bg-emerald-800 hover:bg-emerald-700 text-emerald-200 px-3 py-2 rounded-xl text-xs font-bold transition" title="Xóa toàn bộ ô xếp">
+                            <i class="fa-solid fa-eraser"></i>
+                        </button>
+                    </div>
+
+                    <button id="btn-unlock-master" onclick="checkFinalKeyword()" class="w-full bg-gradient-to-r from-amber-500 via-yellow-500 to-amber-500 hover:from-amber-400 hover:to-amber-400 text-emerald-950 font-display font-extrabold text-base sm:text-lg py-2.5 px-4 rounded-xl shadow-lg transition transform active:scale-95 flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i> KIỂM TRA TỪ KHÓA CHÍNH
+                    </button>
+                </div>
+
+                <!-- Khung thông điệp ý nghĩa sau khi giải thành công -->
+                <div id="master-unlocked-banner" class="hidden mt-3.5 bg-gradient-to-br from-emerald-600 to-teal-700 text-white p-4 rounded-2xl shadow-lg border-2 border-amber-300 text-left animate-pop">
+                    <div class="flex items-center gap-2 font-display text-lg font-extrabold text-amber-300 mb-1">
+                        <i class="fa-solid fa-leaf"></i> CHÚC MỪNG! TỪ KHÓA: VẬT LIỆU XANH
+                    </div>
+                    <p class="text-xs leading-relaxed text-emerald-50 font-medium">
+                        <b>Vật liệu xanh</b> (nhựa phân hủy sinh học như PLA, tinh bột biến tính, composite sợi tự nhiên...) là giải pháp bền vững thay thế nhựa truyền thống khó phân hủy, góp phần bảo vệ môi trường!
+                    </p>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Toast Thông báo -->
+    <div id="toast-box" class="fixed bottom-5 right-5 z-50 transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-3 text-sm font-bold border border-slate-700">
+            <i id="toast-icon" class="fa-solid fa-circle-info text-amber-400 text-lg"></i>
+            <span id="toast-message">Thông báo</span>
+        </div>
+    </div>
+
+    <!-- Modal Chiến Thắng -->
+    <div id="victory-modal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 text-center shadow-2xl border-4 border-amber-400 animate-pop">
+            <div class="w-20 h-20 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-3 text-4xl shadow-inner">
+                <i class="fa-solid fa-seedling"></i>
+            </div>
+            <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-emerald-950 mb-1">
+                GIẢI MÃ MẬT THƯ THÀNH CÔNG!
+            </h2>
+            <p class="text-slate-600 text-sm font-semibold mb-3">
+                Nhóm em đã giải mã xuất sắc toàn bộ các chữ cái và tìm ra từ khóa bí mật:
+            </p>
+            <div class="bg-gradient-to-r from-emerald-600 to-teal-600 text-amber-300 font-display text-2xl sm:text-3xl font-extrabold py-3 px-4 rounded-2xl shadow-md tracking-wider mb-4 border-2 border-amber-300">
+                VẬT LIỆU XANH
+            </div>
+            <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3 mb-5 text-xs text-amber-950 font-bold flex justify-around">
+                <span><i class="fa-solid fa-star text-amber-500 mr-1"></i> Điểm số: <b id="victory-score">100</b></span>
+                <span><i class="fa-regular fa-clock text-emerald-600 mr-1"></i> Thời gian: <b id="victory-time">00:00</b></span>
+            </div>
+            <div class="flex flex-wrap gap-2 justify-center">
+                <button onclick="closeVictoryModal(); saveResultToLeaderboard();" class="bg-amber-500 hover:bg-amber-600 text-white px-4 py-2.5 rounded-xl font-extrabold text-sm shadow transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-trophy"></i> Lưu vào Bảng xếp hạng
+                </button>
+                <button onclick="closeVictoryModal()" class="bg-emerald-700 hover:bg-emerald-800 text-white px-4 py-2.5 rounded-xl font-bold text-sm shadow transition">
+                    Tiếp tục xem
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Bảng Xếp Hạng -->
+    <div id="leaderboard-modal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden items-center justify-center p-3 sm:p-4">
+        <div class="bg-white rounded-3xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl border-4 border-emerald-500 max-h-[88vh] flex flex-col">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-3 mb-4">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 bg-amber-100 text-amber-600 rounded-xl flex items-center justify-center text-xl">
+                        <i class="fa-solid fa-trophy"></i>
+                    </div>
+                    <div>
+                        <h2 class="font-display text-xl sm:text-2xl font-extrabold text-emerald-950">BẢNG XẾP HẠNG GIẢI MẬT THƯ</h2>
+                        <p class="text-xs text-slate-500 font-semibold">Từ khóa: VẬT LIỆU XANH</p>
+                    </div>
+                </div>
+                <button onclick="closeLeaderboardModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-rose-100 text-slate-600 hover:text-rose-600 flex items-center justify-center transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- Khu vực liên kết Google Trang tính dành cho Giáo viên -->
+            <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3 mb-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                    <span class="text-xs font-extrabold text-emerald-900">
+                        <i class="fa-solid fa-table text-emerald-600 mr-1.5"></i>Liên kết Google Trang tính (Dành cho Giáo viên):
+                    </span>
+                    <button onclick="toggleSheetHelp()" class="text-[11px] font-bold text-emerald-700 underline hover:text-emerald-900">
+                        Hướng dẫn lấy link Google Sheets
+                    </button>
+                </div>
+                <div class="flex gap-2">
+                    <input id="webhook-url-input" type="text" placeholder="Dán URL Web App Google Apps Script để tự động thu điểm các nhóm..." class="flex-1 bg-white border border-emerald-300 rounded-xl px-3 py-1.5 text-xs font-medium text-slate-700 outline-none focus:border-emerald-600">
+                    <button onclick="saveWebhookUrl()" class="bg-emerald-700 hover:bg-emerald-800 text-white px-3 py-1.5 rounded-xl text-xs font-bold transition shrink-0">
+                        Lưu liên kết
+                    </button>
+                </div>
+                <div id="sheet-help-box" class="hidden mt-2 pt-2 border-t border-emerald-200 text-[11px] text-slate-700 space-y-1">
+                    <p><b>Cách kết nối tự động với Google Trang tính:</b></p>
+                    <p>1. Mở Google Trang tính &rarr; chọn <b>Tiện ích mở rộng &rarr; Apps Script</b>.</p>
+                    <p>2. Viết hàm <code class="bg-white px-1 rounded">doPost(e)</code> ghi dữ liệu vào sheet &rarr; bấm <b>Triển khai &rarr; Ứng dụng web</b> (Ai có quyền truy cập: <i>Bất kỳ ai</i>) và dán URL vào ô trên.</p>
+                    <p>3. Mỗi lần nhóm bấm <b>"Lưu vào Bảng xếp hạng"</b>, kết quả sẽ tự động gửi thẳng về Trang tính của giáo viên.</p>
+                </div>
+            </div>
+
+            <div class="flex-1 overflow-y-auto border border-slate-200 rounded-2xl mb-4">
+                <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                    <thead>
+                        <tr class="bg-slate-100 text-slate-700 font-extrabold border-b border-slate-200">
+                            <th class="py-2.5 px-3 text-center w-12">Hạng</th>
+                            <th class="py-2.5 px-3">Tên Nhóm</th>
+                            <th class="py-2.5 px-3">Lớp</th>
+                            <th class="py-2.5 px-3 text-center">Chữ cái</th>
+                            <th class="py-2.5 px-3 text-center">Điểm</th>
+                            <th class="py-2.5 px-3 text-center">Thời gian</th>
+                        </tr>
+                    </thead>
+                    <tbody id="leaderboard-tbody" class="divide-y divide-slate-100 font-semibold text-slate-700">
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200">
+                <div class="flex items-center gap-1.5 text-[11px] font-bold text-slate-500">
+                    <i class="fa-solid fa-shield-halved text-emerald-600"></i>
+                    <span>Dữ liệu bảng xếp hạng được bảo vệ (người chơi không thể tự xóa)</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="copyTableForSheets()" class="bg-slate-100 hover:bg-slate-200 text-slate-800 px-3.5 py-2 rounded-xl text-xs font-extrabold transition flex items-center gap-1.5 border border-slate-300">
+                        <i class="fa-regular fa-copy"></i> Sao chép dán vào Google Sheets
+                    </button>
+                    <button onclick="exportToCSV()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl text-xs font-extrabold transition shadow flex items-center gap-1.5">
+                        <i class="fa-solid fa-file-excel"></i> Xuất file Trang tính (.CSV)
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 1. DỮ LIỆU 11 CÂU HỎI TRẮC NGHIỆM CHƯƠNG 4 POLYMER - HÓA 12 (KNTT)
+        // CÁC CHỮ CÁI ĐÁP ÁN CÓ DẤU ĐƯỢC XÁO TRỘN KHÔNG THEO THỨ TỰ CỦA TỪ KHÓA "VẬT LIỆU XANH" (L, X, A, H, V, U, N, T, Ệ, Ậ, I)
+        const QUESTIONS = [
+            {
+                id: 1,
+                question: "Cao su thiên nhiên có thành phần chính là polymer của monomer nào sau đây?",
+                options: [
+                    { letter: "V", text: "Buta-1,3-diene" },
+                    { letter: "X", text: "Styrene" },
+                    { letter: "L", text: "Isoprene" },
+                    { letter: "N", text: "Chloroprene" }
+                ],
+                correctLetter: "L"
+            },
+            {
+                id: 2,
+                question: "Vật liệu composite thường gồm mấy thành phần chính?",
+                options: [
+                    { letter: "T", text: "1 thành phần" },
+                    { letter: "X", text: "2 thành phần (vật liệu nền và vật liệu cốt)" },
+                    { letter: "I", text: "3 thành phần" },
+                    { letter: "H", text: "4 thành phần" }
+                ],
+                correctLetter: "X"
+            },
+            {
+                id: 3,
+                question: "Monomer dùng để điều chế trực tiếp polyethylene (PE) là:",
+                options: [
+                    { letter: "T", text: "CH₂=CH-Cl" },
+                    { letter: "A", text: "CH₂=CH₂" },
+                    { letter: "I", text: "CH₂=C(CH₃)-CH=CH₂" },
+                    { letter: "H", text: "C₆H₅-CH=CH₂" }
+                ],
+                correctLetter: "A"
+            },
+            {
+                id: 4,
+                question: "Biện pháp nào sau đây giúp giảm thiểu ô nhiễm môi trường do rác thải nhựa gây ra?",
+                options: [
+                    { letter: "Ậ", text: "Đốt rác thải nhựa trực tiếp ngoài trời" },
+                    { letter: "T", text: "Chôn lấp túi nilon xuống lòng đất" },
+                    { letter: "I", text: "Xả rác thải nhựa ra sông, suối, đại dương" },
+                    { letter: "H", text: "Tăng cường tái chế và sử dụng vật liệu phân hủy sinh học" }
+                ],
+                correctLetter: "H"
+            },
+            {
+                id: 5,
+                question: "Polymer nào sau đây thuộc loại polymer thiên nhiên?",
+                options: [
+                    { letter: "V", text: "Tinh bột" },
+                    { letter: "L", text: "Polyethylene (PE)" },
+                    { letter: "X", text: "Poly(vinyl chloride) (PVC)" },
+                    { letter: "N", text: "Nylon-6,6" }
+                ],
+                correctLetter: "V"
+            },
+            {
+                id: 6,
+                question: "Polymer nào sau đây có cấu trúc mạng lưới không gian?",
+                options: [
+                    { letter: "X", text: "Amylose" },
+                    { letter: "N", text: "Glycogen" },
+                    { letter: "U", text: "Cao su lưu hóa" },
+                    { letter: "V", text: "Polyethylene" }
+                ],
+                correctLetter: "U"
+            },
+            {
+                id: 7,
+                question: "Nhựa sinh học PLA (Polylactic acid) được xem là vật liệu xanh vì đặc tính nào sau đây?",
+                options: [
+                    { letter: "U", text: "Không bao giờ bị phân hủy trong tự nhiên" },
+                    { letter: "N", text: "Có khả năng phân hủy sinh học bởi vi sinh vật" },
+                    { letter: "V", text: "Được tổng hợp hoàn toàn từ dầu mỏ nặng" },
+                    { letter: "X", text: "Dẫn điện tốt như kim loại đồng" }
+                ],
+                correctLetter: "N"
+            },
+            {
+                id: 8,
+                question: "Polymer nào sau đây được điều chế bằng phản ứng trùng ngưng?",
+                options: [
+                    { letter: "U", text: "Polyethylene" },
+                    { letter: "Ậ", text: "Polystyrene" },
+                    { letter: "T", text: "Nylon-6,6" },
+                    { letter: "Ệ", text: "Poly(methyl methacrylate)" }
+                ],
+                correctLetter: "T"
+            },
+            {
+                id: 9,
+                question: "Chất nào sau đây KHÔNG phải là polymer?",
+                options: [
+                    { letter: "L", text: "Cellulose" },
+                    { letter: "Ệ", text: "Glucose" },
+                    { letter: "A", text: "Tinh bột" },
+                    { letter: "U", text: "Protein" }
+                ],
+                correctLetter: "Ệ"
+            },
+            {
+                id: 10,
+                question: "Tơ nào sau đây thuộc loại tơ bán tổng hợp (tơ nhân tạo)?",
+                options: [
+                    { letter: "Ệ", text: "Tơ tằm" },
+                    { letter: "U", text: "Tơ capron" },
+                    { letter: "Ậ", text: "Tơ visco" },
+                    { letter: "L", text: "Tơ nitron (olon)" }
+                ],
+                correctLetter: "Ậ"
+            },
+            {
+                id: 11,
+                question: "Tên gọi của polymer có công thức cấu tạo (-CH₂-CH(Cl)-)ₙ là:",
+                options: [
+                    { letter: "I", text: "Poly(vinyl chloride) (PVC)" },
+                    { letter: "A", text: "Polyethylene (PE)" },
+                    { letter: "H", text: "Polystyrene (PS)" },
+                    { letter: "T", text: "Polypropylene (PP)" }
+                ],
+                correctLetter: "I"
+            }
+        ];
+
+        const TARGET_LETTERS = ["V", "Ậ", "T", "L", "I", "Ệ", "U", "X", "A", "N", "H"];
+        const MASTER_KEYWORD = "VAT LIEU XANH";
+        const MASTER_KEYWORD_VI = "VẬT LIỆU XANH";
+        // Trạng thái trò chơi
+        let state = {
+            solvedQuestions: {},      // { questionId: true }
+            wrongAttempts: {},        // { questionId: ['L', ...] }
+            unlockedTokens: [],       // Danh sách các chữ cái đã thu thập: [{ id: 1, letter: 'V' }, ...]
+            finalSlots: Array(11).fill(null), // 11 ô xếp chữ cái: lưu tokenId hoặc null
+            masterSolved: false,
+            totalWrongCount: 0,
+            elapsedSeconds: 0,
+            timerInterval: null,
+            soundEnabled: true,
+            leaderboard: JSON.parse(localStorage.getItem("cipher_green_11_leaderboard") || "[]"),
+            webhookUrl: localStorage.getItem("cipher_green_11_webhook") || ""
+        };
+
+        // Đồng hồ đếm giờ
+        function startTimer() {
+            clearInterval(state.timerInterval);
+            state.timerInterval = setInterval(() => {
+                if (!state.masterSolved) {
+                    state.elapsedSeconds++;
+                    document.getElementById("timer-display").textContent = formatTime(state.elapsedSeconds);
+                }
+            }, 1000);
+        }
+
+        function formatTime(sec) {
+            const m = Math.floor(sec / 60).toString().padStart(2, "0");
+            const s = (sec % 60).toString().padStart(2, "0");
+            return `${m}:${s}`;
+        }
+
+        // Âm thanh Tone.js
+        let synth = null;
+        function playSound(type) {
+            if (!state.soundEnabled || typeof Tone === "undefined") return;
+            try {
+                if (Tone.context.state !== "running") Tone.start();
+                if (!synth) {
+                    synth = new Tone.PolySynth(Tone.Synth).toDestination();
+                    synth.volume.value = -12;
+                }
+                if (type === "tap") synth.triggerAttackRelease("G5", "32n");
+                else if (type === "correct") synth.triggerAttackRelease(["C5", "E5", "G5"], "16n");
+                else if (type === "wrong") synth.triggerAttackRelease(["D3", "C#3"], "16n");
+                else if (type === "win") synth.triggerAttackRelease(["C5", "E5", "G5", "B5", "C6"], "8n");
+            } catch (e) {}
+        }
+
+        function toggleSound() {
+            state.soundEnabled = !state.soundEnabled;
+            document.getElementById("sound-icon").className = state.soundEnabled
+                ? "fa-solid fa-volume-high"
+                : "fa-solid fa-volume-xmark text-slate-400";
+        }
+
+        let toastTimeout;
+        function showToast(msg, type = "info") {
+            const box = document.getElementById("toast-box");
+            const msgEl = document.getElementById("toast-message");
+            const iconEl = document.getElementById("toast-icon");
+
+            msgEl.textContent = msg;
+            iconEl.className = type === "success"
+                ? "fa-solid fa-circle-check text-emerald-400 text-lg"
+                : type === "error"
+                ? "fa-solid fa-circle-xmark text-rose-400 text-lg"
+                : "fa-solid fa-circle-info text-amber-400 text-lg";
+
+            box.classList.remove("translate-y-24", "opacity-0");
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                box.classList.add("translate-y-24", "opacity-0");
+            }, 3000);
+        }
+
+        // Render 11 câu trắc nghiệm dùng nhãn chữ cái (không dùng A, B, C, D)
+        function renderRiddles() {
+            const container = document.getElementById("riddles-container");
+            container.innerHTML = "";
+
+            QUESTIONS.forEach(q => {
+                const isSolved = Boolean(state.solvedQuestions[q.id]);
+                const wrongList = state.wrongAttempts[q.id] || [];
+
+                const card = document.createElement("div");
+                card.id = `riddle-card-${q.id}`;
+                card.className = `rounded-2xl p-3.5 sm:p-4 shadow-md border-2 transition-all ${
+                    isSolved
+                    ? "bg-emerald-50/95 border-emerald-500"
+                    : "bg-white/95 border-emerald-900/15"
+                }`;
+
+                let optionsHtml = `<div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2.5">`;
+                q.options.forEach(opt => {
+                    const isThisCorrect = isSolved && opt.letter === q.correctLetter;
+                    const isThisWrong = wrongList.includes(opt.letter);
+
+                    optionsHtml += `
+                        <button 
+                            ${isSolved || isThisWrong ? "disabled" : ""}
+                            onclick="selectQuestionOption(${q.id}, '${opt.letter}')"
+                            class="text-left px-3 py-2 rounded-xl text-xs sm:text-[13px] font-bold transition flex items-center gap-2.5 border-2 ${
+                                isThisCorrect
+                                ? "bg-emerald-600 text-white border-emerald-700 shadow-sm"
+                                : isThisWrong
+                                ? "bg-rose-50 text-rose-400 border-rose-200 line-through opacity-75 cursor-not-allowed"
+                                : isSolved
+                                ? "bg-slate-100 text-slate-400 border-slate-200 opacity-60 cursor-not-allowed"
+                                : "bg-white hover:bg-amber-50 text-slate-800 border-slate-200 hover:border-amber-400 cursor-pointer"
+                            }"
+                        >
+                            <span class="w-7 h-7 rounded-lg font-display font-extrabold text-sm flex items-center justify-center shrink-0 ${
+                                isThisCorrect
+                                ? "bg-amber-400 text-emerald-950 shadow-inner"
+                                : isThisWrong
+                                ? "bg-rose-200 text-rose-700"
+                                : "bg-emerald-800 text-amber-300"
+                            }">
+                                ${opt.letter}
+                            </span>
+                            <span class="leading-snug">${opt.text}</span>
+                        </button>
+                    `;
+                });
+                optionsHtml += `</div>`;
+
+                card.innerHTML = `
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="text-xs sm:text-sm font-bold text-slate-800 leading-relaxed">
+                            <span class="inline-block bg-emerald-900 text-amber-300 px-2.5 py-0.5 rounded-lg text-xs font-extrabold mr-1.5">
+                                Câu ${q.id}
+                            </span>
+                            ${q.question}
+                        </div>
+                        ${
+                            isSolved
+                            ? `<span class="shrink-0 bg-amber-400 text-emerald-950 px-2.5 py-1 rounded-xl text-xs font-extrabold shadow-sm animate-pop">
+                                + Chữ "${q.correctLetter}"
+                               </span>`
+                            : ""
+                        }
+                    </div>
+                    ${optionsHtml}
+                `;
+
+                container.appendChild(card);
+            });
+        }
+
+        // Xử lý chọn đáp án chữ cái cho từng câu trắc nghiệm
+        function selectQuestionOption(questionId, chosenLetter) {
+            if (state.solvedQuestions[questionId]) return;
+            const q = QUESTIONS.find(item => item.id === questionId);
+            if (!q) return;
+
+            if (chosenLetter === q.correctLetter) {
+                state.solvedQuestions[questionId] = true;
+                state.unlockedTokens.push({
+                    id: questionId,
+                    letter: q.correctLetter
+                });
+                playSound("correct");
+                showToast(`Chính xác! Em thu thập được chữ cái "${q.correctLetter}" (${state.unlockedTokens.length}/11)!`, "success");
+                renderRiddles();
+                renderFoundLettersPool();
+                updateHeaderStats();
+            } else {
+                if (!state.wrongAttempts[questionId]) state.wrongAttempts[questionId] = [];
+                if (!state.wrongAttempts[questionId].includes(chosenLetter)) {
+                    state.wrongAttempts[questionId].push(chosenLetter);
+                }
+                state.totalWrongCount++;
+                playSound("wrong");
+                const card = document.getElementById(`riddle-card-${questionId}`);
+                if (card) {
+                    card.classList.add("animate-shake");
+                    setTimeout(() => card.classList.remove("animate-shake"), 400);
+                }
+                showToast(`Đáp án "${chosenLetter}" chưa chính xác! Hãy chọn chữ cái khác nhé.`, "error");
+                renderRiddles();
+                updateHeaderStats();
+            }
+        }
+
+        // Render kho các chữ cái đã thu thập được bên cột phải (giữ nguyên thứ tự tìm được đã bị xáo trộn)
+        function renderFoundLettersPool() {
+            const poolEl = document.getElementById("found-letters-pool");
+            document.getElementById("pool-count-label").textContent = `${state.unlockedTokens.length}/11`;
+
+            if (state.unlockedTokens.length === 0) {
+                poolEl.innerHTML = `<span class="text-xs italic text-slate-400">Chưa có chữ cái nào. Hãy trả lời các câu trắc nghiệm bên trái...</span>`;
+                return;
+            }
+
+            poolEl.innerHTML = state.unlockedTokens.map(token => {
+                const isUsed = state.finalSlots.includes(token.id);
+                return `
+                    <button 
+                        ${isUsed ? "disabled" : ""}
+                        onclick="placeTokenToFinal(${token.id})"
+                        class="letter-tile w-9 h-10 rounded-xl font-display font-extrabold text-base shadow border-b-4 transition flex items-center justify-center ${
+                            isUsed
+                            ? "bg-slate-200 text-slate-400 border-slate-300 opacity-45 cursor-not-allowed"
+                            : "bg-gradient-to-b from-amber-300 to-amber-400 hover:from-amber-200 hover:to-amber-300 text-emerald-950 border-amber-600 cursor-pointer animate-pop"
+                        }"
+                    >
+                        ${token.letter}
+                    </button>
+                `;
+            }).join("");
+        }
+
+        // Đưa 1 thẻ chữ cái vào ô trống tiếp theo trong 11 ô từ khóa
+        function placeTokenToFinal(tokenId) {
+            if (state.masterSolved) return;
+            const emptyIdx = state.finalSlots.findIndex(slot => slot === null);
+            if (emptyIdx === -1) {
+                showToast("Cả 11 ô chữ cái đã đầy! Bấm vào ô muốn đổi để gỡ chữ cái ra.", "info");
+                return;
+            }
+            playSound("tap");
+            state.finalSlots[emptyIdx] = tokenId;
+            syncManualInputFromSlots();
+            renderFinalSlots();
+            renderFoundLettersPool();
+        }
+
+        // Gỡ chữ cái khỏi ô xếp thứ slotIdx
+        function removeFinalLetter(slotIdx) {
+            if (state.masterSolved) return;
+            if (state.finalSlots[slotIdx] !== null) {
+                playSound("tap");
+                state.finalSlots[slotIdx] = null;
+                syncManualInputFromSlots();
+                renderFinalSlots();
+                renderFoundLettersPool();
+            }
+        }
+
+        function clearFinalSlots() {
+            if (state.masterSolved) return;
+            state.finalSlots = Array(11).fill(null);
+            document.getElementById("manual-keyword-input").value = "";
+            renderFinalSlots();
+            renderFoundLettersPool();
+        }
+
+        function syncManualInputFromSlots() {
+            const getChar = (idx) => {
+                const tid = state.finalSlots[idx];
+                if (tid === null) return "";
+                const found = state.unlockedTokens.find(t => t.id === tid);
+                return found ? found.letter : "";
+            };
+            const w1 = [0, 1, 2].map(getChar).join("");
+            const w2 = [3, 4, 5, 6].map(getChar).join("");
+            const w3 = [7, 8, 9, 10].map(getChar).join("");
+            const combined = [w1, w2, w3].filter(Boolean).join(" ");
+            document.getElementById("manual-keyword-input").value = combined;
+        }
+
+        // Render 11 ô xếp chữ cái chia làm 3 cụm: [0..2] (3 ô) - [3..6] (4 ô) - [7..10] (4 ô)
+        function renderFinalSlots() {
+            const container = document.getElementById("final-keyword-slots");
+            const groups = [
+                [0, 1, 2],       // VẬT (3 chữ cái)
+                [3, 4, 5, 6],    // LIỆU (4 chữ cái)
+                [7, 8, 9, 10]    // XANH (4 chữ cái)
+            ];
+
+            container.innerHTML = groups.map(groupIndices => {
+                const groupBoxes = groupIndices.map(idx => {
+                    const tid = state.finalSlots[idx];
+                    const token = tid !== null ? state.unlockedTokens.find(t => t.id === tid) : null;
+                    const char = token ? token.letter : "";
+                    return `
+                        <button 
+                            onclick="removeFinalLetter(${idx})"
+                            class="w-7 h-9 sm:w-8 sm:h-10 rounded-lg border-2 font-display text-base sm:text-lg font-extrabold flex items-center justify-center transition ${
+                                char
+                                ? "border-amber-400 bg-emerald-800 text-amber-300 shadow cursor-pointer hover:bg-rose-900/80 hover:border-rose-400"
+                                : "border-dashed border-emerald-400/60 bg-emerald-900/60 text-emerald-400/40 cursor-default"
+                            }"
+                            title="${char ? 'Bấm để gỡ chữ cái này' : ''}"
+                        >
+                            ${char || "•"}
+                        </button>
+                    `;
+                }).join("");
+
+                return `<div class="flex items-center gap-1 bg-emerald-900/50 p-1 rounded-xl border border-emerald-700/60">${groupBoxes}</div>`;
+            }).join("");
+        }
+
+        // Kiểm tra từ khóa chính "VAT LIEU XANH" / "VẬT LIỆU XANH"
+        function checkFinalKeyword() {
+            if (state.masterSolved) {
+                showToast("Nhóm đã giải mã thành công từ khóa VẬT LIỆU XANH!", "success");
+                return;
+            }
+
+            if (state.unlockedTokens.length < QUESTIONS.length) {
+                showToast(`Em mới thu thập được ${state.unlockedTokens.length}/11 chữ cái. Hãy trả lời đủ 11 câu bên trái trước nhé!`, "info");
+                return;
+            }
+
+            const manualVal = document.getElementById("manual-keyword-input").value.trim().toUpperCase().replace(/\s+/g, " ");
+            const slotLetters = state.finalSlots.map(tid => {
+                const t = state.unlockedTokens.find(item => item.id === tid);
+                return t ? t.letter : "";
+            });
+            const slotPhrase = `${slotLetters.slice(0, 3).join("")} ${slotLetters.slice(3, 7).join("")} ${slotLetters.slice(7, 11).join("")}`.trim();
+
+            if (manualVal === MASTER_KEYWORD || manualVal === MASTER_KEYWORD_VI || slotPhrase === MASTER_KEYWORD_VI || slotPhrase === MASTER_KEYWORD) {
+                state.masterSolved = true;
+                // Xếp chuẩn 11 chữ cái theo đúng thứ tự từ khóa "VẬT LIỆU XANH" (Câu 5, 10, 8, 1, 11, 9, 6, 2, 3, 7, 4)
+                state.finalSlots = [5, 10, 8, 1, 11, 9, 6, 2, 3, 7, 4];
+                document.getElementById("manual-keyword-input").value = MASTER_KEYWORD_VI;
+                document.getElementById("manual-keyword-input").disabled = true;
+                renderFinalSlots();
+                renderFoundLettersPool();
+                updateHeaderStats();
+
+                document.getElementById("master-unlocked-banner").classList.remove("hidden");
+                playSound("win");
+
+                const score = calculateScore();
+                const timeStr = formatTime(state.elapsedSeconds);
+                document.getElementById("victory-score").textContent = score;
+                document.getElementById("victory-time").textContent = timeStr;
+
+                if (typeof confetti === "function") {
+                    confetti({
+                        particleCount: 150,
+                        spread: 90,
+                        origin: { y: 0.6 }
+                    });
+                }
+
+                setTimeout(() => {
+                    const modal = document.getElementById("victory-modal");
+                    modal.classList.remove("hidden");
+                    modal.classList.add("flex");
+                }, 450);
+            } else {
+                playSound("wrong");
+                const slotsEl = document.getElementById("final-keyword-slots");
+                slotsEl.classList.add("animate-shake");
+                setTimeout(() => slotsEl.classList.remove("animate-shake"), 400);
+                showToast("Thứ tự các chữ cái chưa ghép đúng từ khóa bí mật! Hãy thử sắp xếp lại nhé.", "error");
+            }
+        }
+
+        function closeVictoryModal() {
+            const modal = document.getElementById("victory-modal");
+            modal.classList.add("hidden");
+            modal.classList.remove("flex");
+        }
+
+        function calculateScore() {
+            const solvedCount = state.unlockedTokens.length;
+            let score = solvedCount * 7 + (state.masterSolved ? 23 : 0);
+            const penalty = Math.min(20, state.totalWrongCount * 2);
+            return Math.max(0, score - penalty);
+        }
+
+        function updateHeaderStats() {
+            document.getElementById("unlocked-count").textContent = state.unlockedTokens.length;
+            document.getElementById("current-score").textContent = calculateScore();
+        }
+
+        // Quản lý Bảng xếp hạng & Xuất CSV + Đồng bộ Google Trang tính
+        async function saveResultToLeaderboard() {
+            const teamName = document.getElementById("team-name-input").value.trim() || `Nhóm ${state.leaderboard.length + 1}`;
+            const className = document.getElementById("class-name-input").value.trim() || "12A";
+            const score = calculateScore();
+            const timeSec = state.elapsedSeconds;
+            const timeStr = formatTime(timeSec);
+            const timestamp = new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+
+            const record = {
+                teamName,
+                className,
+                keyword: MASTER_KEYWORD_VI,
+                unlocked: `${state.unlockedTokens.length}/11`,
+                score,
+                timeSec,
+                timeStr,
+                timestamp
+            };
+
+            const existingIdx = state.leaderboard.findIndex(r => r.teamName.toLowerCase() === teamName.toLowerCase());
+            if (existingIdx >= 0) state.leaderboard[existingIdx] = record;
+            else state.leaderboard.push(record);
+
+            state.leaderboard.sort((a, b) => b.score !== a.score ? b.score - a.score : a.timeSec - b.timeSec);
+            localStorage.setItem("cipher_green_11_leaderboard", JSON.stringify(state.leaderboard));
+
+            if (state.webhookUrl) {
+                try {
+                    await fetch(state.webhookUrl, {
+                        method: "POST",
+                        mode: "no-cors",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify(record)
+                    });
+                    showToast(`Đã lưu điểm của ${teamName} và gửi lên Google Trang tính của giáo viên!`, "success");
+                } catch (err) {
+                    showToast(`Đã lưu kết quả của ${teamName} vào Bảng xếp hạng.`, "info");
+                }
+            } else {
+                showToast(`Đã lưu kết quả của ${teamName} vào Bảng xếp hạng!`, "success");
+            }
+
+            openLeaderboardModal();
+        }
+
+        function openLeaderboardModal() {
+            document.getElementById("webhook-url-input").value = state.webhookUrl;
+            const tbody = document.getElementById("leaderboard-tbody");
+            if (state.leaderboard.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-400 font-semibold">Chưa có nhóm nào ghi danh trên bảng xếp hạng.</td></tr>`;
+            } else {
+                tbody.innerHTML = state.leaderboard.map((row, idx) => `
+                    <tr class="${idx === 0 ? 'bg-amber-50/60' : 'hover:bg-slate-50'}">
+                        <td class="py-2.5 px-3 text-center font-extrabold">${idx + 1}</td>
+                        <td class="py-2.5 px-3 font-extrabold text-emerald-900">${row.teamName}</td>
+                        <td class="py-2.5 px-3">${row.className}</td>
+                        <td class="py-2.5 px-3 text-center font-bold text-emerald-700">${row.unlocked}</td>
+                        <td class="py-2.5 px-3 text-center font-extrabold text-rose-600">${row.score}</td>
+                        <td class="py-2.5 px-3 text-center text-slate-600">${row.timeStr}</td>
+                    </tr>
+                `).join("");
+            }
+            const modal = document.getElementById("leaderboard-modal");
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+        }
+
+        function closeLeaderboardModal() {
+            const modal = document.getElementById("leaderboard-modal");
+            modal.classList.add("hidden");
+            modal.classList.remove("flex");
+        }
+
+        function toggleSheetHelp() {
+            document.getElementById("sheet-help-box").classList.toggle("hidden");
+        }
+
+        function saveWebhookUrl() {
+            const url = document.getElementById("webhook-url-input").value.trim();
+            state.webhookUrl = url;
+            localStorage.setItem("cipher_green_11_webhook", url);
+            showToast(url ? "Đã lưu liên kết Google Trang tính cho giáo viên!" : "Đã xóa liên kết Google Trang tính.", "success");
+        }
+
+        function copyTableForSheets() {
+            if (state.leaderboard.length === 0) {
+                showToast("Chưa có dữ liệu nhóm nào để sao chép!", "error");
+                return;
+            }
+            const headers = ["Hạng", "Tên Nhóm", "Lớp", "Số Chữ Cái", "Điểm Số", "Thời Gian"].join("\t");
+            const lines = state.leaderboard.map((r, i) => [
+                i + 1, r.teamName, r.className, r.unlocked, r.score, r.timeStr
+            ].join("\t"));
+            const fullText = [headers, ...lines].join("\n");
+
+            const tempArea = document.createElement("textarea");
+            tempArea.value = fullText;
+            document.body.appendChild(tempArea);
+            tempArea.select();
+            document.execCommand("copy");
+            document.body.removeChild(tempArea);
+
+            showToast("Đã sao chép bảng điểm! Giáo viên chỉ cần mở Google Trang tính và bấm Ctrl+V để dán.", "success");
+        }
+
+        function exportToCSV() {
+            if (state.leaderboard.length === 0) {
+                showToast("Chưa có dữ liệu để xuất file!", "error");
+                return;
+            }
+            const headers = ["Hạng", "Tên Nhóm", "Lớp", "Số Chữ Cái", "Điểm Số", "Thời Gian"];
+            const rows = state.leaderboard.map((r, i) => [
+                i + 1, `"${r.teamName}"`, `"${r.className}"`, `"${r.unlocked}"`, r.score, `"${r.timeStr}"`
+            ]);
+            const csvContent = "\uFEFF" + [headers.join(","), ...rows.map(e => e.join(","))].join("\n");
+            const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = url;
+            link.setAttribute("download", `Ket_Qua_Mat_Thu_Vat_Lieu_Xanh.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+            showToast("Đã tải xuống file Trang tính (.CSV)!", "success");
+        }
+
+        function resetGame() {
+            state.solvedQuestions = {};
+            state.wrongAttempts = {};
+            state.unlockedTokens = [];
+            state.finalSlots = Array(11).fill(null);
+            state.masterSolved = false;
+            state.totalWrongCount = 0;
+            state.elapsedSeconds = 0;
+            document.getElementById("timer-display").textContent = "00:00";
+            document.getElementById("manual-keyword-input").value = "";
+            document.getElementById("manual-keyword-input").disabled = false;
+            document.getElementById("master-unlocked-banner").classList.add("hidden");
+            renderRiddles();
+            renderFoundLettersPool();
+            renderFinalSlots();
+            updateHeaderStats();
+            showToast("Đã làm mới toàn bộ 11 câu mật thư!", "info");
+        }
+
+        window.onload = function () {
+            renderRiddles();
+            renderFoundLettersPool();
+            renderFinalSlots();
+            updateHeaderStats();
+            startTimer();
+        };
+    </script>
+</body>
+</html>
